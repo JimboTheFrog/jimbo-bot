@@ -1,19 +1,43 @@
-import Markov from 'markov-strings'
 import { CORPUS } from './corpus'
 
-const markov = new Markov({ stateSize: 2 })
-markov.addData(CORPUS)
+// Bigram (stateSize=2) Markov chain — no external dependencies
+const STARTS: string[] = []
+const CHAIN: Map<string, string[]> = new Map()
+
+function train(sentences: string[]): void {
+  for (const sentence of sentences) {
+    const words = sentence.split(/\s+/)
+    if (words.length < 3) continue
+    STARTS.push(`${words[0]} ${words[1]}`)
+    for (let i = 0; i < words.length - 2; i++) {
+      const key = `${words[i]} ${words[i + 1]}`
+      if (!CHAIN.has(key)) CHAIN.set(key, [])
+      CHAIN.get(key)!.push(words[i + 2])
+    }
+  }
+}
+
+train(CORPUS)
+
+function pick<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)]
+}
 
 export function generateReply(): string {
-  try {
-    const result = markov.generate({
-      maxTries: 200,
-      filter: (result) =>
-        result.score >= 5 && result.string.split(' ').length >= 5,
-    })
-    return `${result.string} 🐸`
-  } catch {
-    // Corpus too small to satisfy filter — return a random seed sentence
-    return `${CORPUS[Math.floor(Math.random() * CORPUS.length)]} 🐸`
+  let key = pick(STARTS)
+  const words = key.split(' ')
+
+  for (let i = 0; i < 40; i++) {
+    const next = CHAIN.get(key)
+    if (!next) break
+    const word = pick(next)
+    words.push(word)
+    key = `${words[words.length - 2]} ${words[words.length - 1]}`
   }
+
+  if (words.length < 5) {
+    return `${pick(CORPUS)} 🐸`
+  }
+
+  return `${words.join(' ')} 🐸`
 }

@@ -12,7 +12,6 @@
     "node": ">=18"
   },
   "dependencies": {
-    "markov-strings": "^3.0.2",
     "probot": "^13.4.2"
   },
   "devDependencies": {
