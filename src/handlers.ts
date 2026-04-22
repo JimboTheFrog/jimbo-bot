@@ -2,14 +2,14 @@ import { Probot } from 'probot'
 import { generateReply } from './markov'
 
 const ALLOWED_USERS = new Set(['dylanlangston'])
-const OUR_BOT_LOGIN = 'JimboTheFrog[bot]'
+const OUR_BOT_LOGIN = 'jimbothefrog[bot]'
 
 function hasMention(text: string | null | undefined): boolean {
   return (text ?? '').toLowerCase().includes('@jimbothefrog')
 }
 
 function isOtherBot(login: string, type: string): boolean {
-  return type === 'Bot' && login !== OUR_BOT_LOGIN
+  return type === 'Bot' && login.toLowerCase() !== OUR_BOT_LOGIN
 }
 
 export function register(app: Probot): void {
@@ -17,9 +17,11 @@ export function register(app: Probot): void {
   app.on('issue_comment.created', async (context) => {
     const { comment, issue, sender } = context.payload
 
-    // Respond to other bots commenting on PRs
+    // Respond to other bots commenting on PRs that JimboTheFrog created
     if (isOtherBot(sender.login, sender.type)) {
-      if ('pull_request' in issue) {
+      const isPR = 'pull_request' in issue
+      const isOurPR = issue.user?.login?.toLowerCase() === OUR_BOT_LOGIN
+      if (isPR && isOurPR) {
         await context.octokit.issues.createComment(
           context.issue({ body: generateReply() })
         )
